@@ -3,7 +3,7 @@ description: "Digital Bahi Khata Management"
 
 publish_to: 'none'
 
-version: 1.0.0+28
+version: 1.0.0+29
 
 environment:
   sdk: ^3.13.4
@@ -32,6 +32,7 @@ dependencies:
   package_info_plus: 10.2.2
   open_filex: ^5.0.0
   path_provider: ^2.1.6
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

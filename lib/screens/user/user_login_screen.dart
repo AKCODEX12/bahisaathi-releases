@@ -1,5 +1,7 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:url_launcher/url_launcher.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -989,6 +991,62 @@ class _UserLoginScreenState extends State<UserLoginScreen> {
                         ],
                       ),
                     ),
+
+                    // DIRECT ANDROID APK DOWNLOAD BUTTON (ONLY ON WEB)
+                    if (kIsWeb) ...[
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: _darkGreen,
+                            side: const BorderSide(
+                              color: _green,
+                              width: 1.5,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          onPressed: () async {
+                            try {
+                              final doc = await FirebaseFirestore.instance
+                                  .collection('app_config')
+                                  .doc('android_update')
+                                  .get();
+
+                              final String directApkUrl =
+                              (doc.data()?['apk_url'] ?? '')
+                                  .toString()
+                                  .trim();
+
+                              final Uri downloadUri = Uri.parse(
+                                directApkUrl.isNotEmpty
+                                    ? directApkUrl
+                                    : 'https://github.com',
+                              );
+
+                              await launchUrl(
+                                downloadUri,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            } catch (e) {
+                              _showMessage('Download error: $e');
+                            }
+                          },
+                          icon: const Icon(Icons.android_rounded, size: 22),
+                          label: const Text(
+                            'Download Android App (APK)',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 19),
 
