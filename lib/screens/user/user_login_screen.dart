@@ -110,6 +110,88 @@ class _UserLoginScreenState extends State<UserLoginScreen> {
     );
   }
 
+  bool _isDownloadingApp = false;
+
+  Future<void> _handleDownloadApp() async {
+    final isIos = Theme.of(context).platform == TargetPlatform.iOS;
+
+    // iOS (iPhone) ke liye Home Screen App install guide
+    if (isIos) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.apple_rounded, color: Color(0xFF0B5318), size: 26),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Install on iPhone (iOS)',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            '1. Browser me neeche Share (⬆️) button dabayein.\n'
+                '2. Neeche scroll karke "Add to Home Screen" par tap karein.\n'
+                '3. Upar "Add" dabayein—BahiSaathi App aapke iPhone par install ho jayega!',
+            style: TextStyle(fontSize: 14, height: 1.5),
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _green,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    // Android / Desktop ke liye direct latest APK download
+    if (_isDownloadingApp) return;
+    setState(() => _isDownloadingApp = true);
+
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('app_config')
+          .doc('android_update')
+          .get();
+
+      final String directApkUrl =
+      (doc.data()?['apk_url'] ?? '').toString().trim();
+
+      final Uri downloadUri = Uri.parse(
+        directApkUrl.isNotEmpty
+            ? directApkUrl
+            : 'https://github.com',
+      );
+
+      await launchUrl(
+        downloadUri,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (e) {
+      _showMessage('Download error: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isDownloadingApp = false);
+      }
+    }
+  }
+
+
+  // ----------------------------------------------------------
+  // SHOW MESSAGE
+  // ----------------------------------------------------------
   InputDecoration _inputDecoration({
     required String label,
     required String hint,
@@ -149,10 +231,6 @@ class _UserLoginScreenState extends State<UserLoginScreen> {
       ),
     );
   }
-
-  // ----------------------------------------------------------
-  // SHOW MESSAGE
-  // ----------------------------------------------------------
 
   void _showMessage(
       String message, {
@@ -704,7 +782,6 @@ class _UserLoginScreenState extends State<UserLoginScreen> {
   // ----------------------------------------------------------
   // UI
   // ----------------------------------------------------------
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -730,6 +807,45 @@ class _UserLoginScreenState extends State<UserLoginScreen> {
                 key: _formKey,
                 child: Column(
                   children: [
+                    // COMPACT DOWNLOAD BUTTON (SIRF WEB PAGE PAR DIKHEGA)
+                    if (kIsWeb) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        height: 44,
+                        child: ElevatedButton.icon(
+                          onPressed:
+                          _isDownloadingApp ? null : _handleDownloadApp,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _darkGreen,
+                            foregroundColor: Colors.white,
+                            elevation: 2,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                          ),
+                          icon: _isDownloadingApp
+                              ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                              : const Icon(Icons.download_rounded, size: 19),
+                          label: const Text(
+                            'Download BahiSaathi App',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
                     // USER / ADMIN SELECTOR
 
                     Container(
@@ -759,6 +875,9 @@ class _UserLoginScreenState extends State<UserLoginScreen> {
                     ),
 
                     const SizedBox(height: 24),
+
+                    // LOGIN CARD
+
 
                     // LOGIN CARD
 
